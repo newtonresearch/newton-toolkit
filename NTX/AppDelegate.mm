@@ -80,6 +80,10 @@ extern void PrintCode(RefArg inFunc);
 	path = [NSBundle.mainBundle URLForResource:@"GlobalFunctions" withExtension:@"newtonscript"];
 	ParseFile(path.fileSystemRepresentation);
 
+	// build-time helpers for projects, eg IconFromText
+	path = [NSBundle.mainBundle URLForResource:@"BuildFunctions" withExtension:@"newtonscript"];
+	ParseFile(path.fileSystemRepresentation);
+
 	// start listening for notifications re: cmd-return
 	[NSNotificationCenter.defaultCenter addObserver:self
 														selector:@selector(evaluateNewtonScript:)

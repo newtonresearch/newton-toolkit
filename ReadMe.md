@@ -45,3 +45,13 @@ as `<Project>.newtonpkg`, and the exit status is 0 only if a package was written
 `Demos/Hello` is an application written entirely as NewtonScript text: a script item
 marked as the main layout supplies the application’s base view template as the value
 of its last expression, so no `.newtonlayout` is needed.
+
+Its Extras icon is drawn as text too, with the build-time function `IconFromText`
+(defined in `NTX/Context/BuildFunctions.newtonscript`): one string per row, `#` for
+black. The icon's mask is worked out from the drawing's outline; use
+`IconFromTextAndMask(rows, maskRows)` to give it explicitly.
+
+    SetPartFrameSlot('icon, IconFromText([
+        "..####..",
+        ".#....#.",
+        "..####.."]));

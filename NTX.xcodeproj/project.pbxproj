@@ -62,6 +62,7 @@
 		F4A5F23F17D63E300004B6DB /* EditorCommands in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FA90BE9DCA9004937CC /* EditorCommands */; };
 		F4A5F24017D63E330004B6DB /* GlobalData.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */; };
 		F4A5F24117D63E360004B6DB /* GlobalFunctions.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */; };
+		18BB7E406ED9D32662B1F4EB /* BuildFunctions.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */; };
 		F4A927850945EC6400F746B2 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 29B97316FDCFA39411CA2CEA /* main.m */; };
 		F4A9278B0945EC6400F746B2 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		F4AE56C21B00B35C00F15F10 /* NRBox.m in Sources */ = {isa = PBXBuildFile; fileRef = F4AE56C01B00B35C00F15F10 /* NRBox.m */; };
@@ -97,6 +98,7 @@
 				F4A5F23F17D63E300004B6DB /* EditorCommands in Copy NewtonScripts */,
 				F4A5F24017D63E330004B6DB /* GlobalData.newtonscript in Copy NewtonScripts */,
 				F4A5F24117D63E360004B6DB /* GlobalFunctions.newtonscript in Copy NewtonScripts */,
+				18BB7E406ED9D32662B1F4EB /* BuildFunctions.newtonscript in Copy NewtonScripts */,
 			);
 			name = "Copy NewtonScripts";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -235,6 +237,7 @@
 		F4D44FA90BE9DCA9004937CC /* EditorCommands */ = {isa = PBXFileReference; lastKnownFileType = file; path = EditorCommands; sourceTree = "<group>"; };
 		F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = GlobalData.newtonscript; sourceTree = "<group>"; };
 		F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = GlobalFunctions.newtonscript; sourceTree = "<group>"; };
+		AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = BuildFunctions.newtonscript; sourceTree = "<group>"; };
 		F4D44FAF0BE9DCA9004937CC /* MessagePad Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "MessagePad Defs"; sourceTree = "<group>"; };
 		F4D44FB10BE9DCAA004937CC /* Newton 2.0 Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "Newton 2.0 Defs"; sourceTree = "<group>"; };
 		F4D44FB70BE9DCAA004937CC /* Newton 2.1 Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "Newton 2.1 Defs"; sourceTree = "<group>"; };
@@ -367,6 +370,7 @@
 				F41121E11E5C9312004D3596 /* GlobalInit.newtonscript */,
 				F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */,
 				F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */,
+				AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */,
 				F4D44FAD0BE9DCA9004937CC /* Platforms */,
 				F4A3DEC21DDDCA6C0060BFDC /* Toolkit.newtonpkg */,
 			);

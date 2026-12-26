@@ -1,6 +1,31 @@
 // Hello — a Newton app written entirely in NewtonScript text, built with NTX.
 // The value of the last expression is the application's base view template.
 
+// The Extras drawer icon, drawn as text: '#' is black. IconFromText (an NTX
+// build-time function) makes the bitmap, and its mask from the drawing's outline.
+SetPartFrameSlot('icon, IconFromText([
+	"....######################....",
+	"...#......................#...",
+	"..#........................#..",
+	".#..........................#.",
+	".#..........................#.",
+	".#......##..##..##..##......#.",
+	".#......##..##......##......#.",
+	".#......##..##..##..##......#.",
+	".#......######..##..##......#.",
+	".#......##..##..##..##......#.",
+	".#......##..##..##..........#.",
+	".#......##..##..##..##......#.",
+	".#..........................#.",
+	".#..........................#.",
+	"..#........................#..",
+	"...#......................#...",
+	"....####...###############....",
+	".......#..#...................",
+	"......#.##....................",
+	".....###......................",
+	"....##........................"]));
+
 // The tap-count label. It is declared to the base view (see stepAllocateContext
 // below), which is what NTK's "Declare To" does: the base view gets a slot
 // named 'counter that refers to this child view at run time, and the child's
