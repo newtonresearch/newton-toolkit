@@ -42,6 +42,9 @@ NTX can build a project without its UI, which is handy from a terminal or a scri
 Progress and errors go to stderr/stdout; the package is written next to the project
 as `<Project>.newtonpkg`, and the exit status is 0 only if a package was written.
 
+`Tools/ntxbuild.sh path/to/Project.newtonproj` wraps this: it builds NTX if needed, runs
+the build with a private Newton store and checks the package. See `Tools/README.md`.
+
 `Demos/Hello` is an application written entirely as NewtonScript text: a script item
 marked as the main layout supplies the application’s base view template as the value
 of its last expression, so no `.newtonlayout` is needed.
