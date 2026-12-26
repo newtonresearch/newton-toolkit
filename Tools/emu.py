@@ -141,6 +141,8 @@ def start(args):
     # flushed on errors), so the Newton's output can be read as it comes.
     cmd = [EINSTEIN, '--aif', '--machine=' + MACHINE, '--audio=null', '--serial=' + args.serial,
            '--log-level=error,Guest=info']
+    if args.clock:
+        cmd.append('--clock=' + args.clock)
     state = None
     if not args.cold:
         # the headless emulator can't load the window's states (its REx is a file,
@@ -394,6 +396,7 @@ def main():
     s = sub.add_parser('start')
     s.add_argument('--window', action='store_true', help='show the emulator in a window')
     s.add_argument('--cold', action='store_true', help='boot from the flash, ignoring saved states')
+    s.add_argument('--clock', metavar='YYYY-MM-DD', help='headless: start the Newton\'s clock at that date (for software that expires)')
     s.add_argument('--state', help='restore states/NAME.state (default: base, if it exists)')
     s.add_argument('--serial', default='null', help='null, or tcp:HOST:PORT to dock with NCX')
     s.add_argument('--timeout', type=int, default=120)
