@@ -22,7 +22,6 @@
                     </splitView>
                     <connections>
                         <outlet property="templateListItem" destination="SbW-I2-1w2" id="gpJ-ub-SKn"/>
-                        <outlet property="view" destination="miX-6w-fIx" id="UgW-co-Mnm"/>
                         <segue destination="3He-KA-IyX" kind="relationship" relationship="splitItems" id="HG6-1x-G8a"/>
                         <segue destination="squ-sZ-yBA" kind="relationship" relationship="splitItems" id="IfI-Ox-ygG"/>
                     </connections>

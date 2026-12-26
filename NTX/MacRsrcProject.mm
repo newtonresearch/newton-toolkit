@@ -152,7 +152,7 @@ ReadLayoutSettings(NSURL * url)
 			SetFrameSlot(layoutSettings, MakeSymbol("layoutName"), MakeString(url.lastPathComponent));
 			SetFrameSlot(layoutSettings, MakeSymbol("layoutType"), MAKEINT(layoutType));
 			SetFrameSlot(layoutSettings, MakeSymbol("layoutSize"), MakePoint(rsrc->layoutSize));
-			VPoint grid = {rsrc->grid[0].spacing, rsrc->grid[1].spacing};
+			VPoint grid = {(int32_t)rsrc->grid[0].spacing, (int32_t)rsrc->grid[1].spacing};
 			SetFrameSlot(layoutSettings, MakeSymbol("gridSize"), MakePoint(grid));
 			SetFrameSlot(layoutSettings, MakeSymbol("gridState"), MAKEBOOLEAN(rsrc->grid[0].show));
 			SetFrameSlot(layoutSettings, MakeSymbol("gridSnap"), MAKEBOOLEAN(rsrc->grid[0].snap));

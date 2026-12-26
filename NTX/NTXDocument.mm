@@ -232,7 +232,7 @@ extern Ref MakeString(NSString * str);
 }
 
 - (void)dealloc {
-	userProtos = nil;
+	userProtos = NILREF;
 }
 
 - (void)addObject:(RefArg)inObj for:(NSURL *)inFSpec {
