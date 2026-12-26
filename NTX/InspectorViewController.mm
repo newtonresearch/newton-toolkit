@@ -130,8 +130,10 @@
 
 #if !forDebug		// don’t redirect if you want an easy debug life
 	// redirect stdout to us
-	redirector = [NTXOutputRedirect redirect_stdout];
-	[redirector setListener:self];
+	if (![NSProcessInfo.processInfo.arguments containsObject:@"-build"]) {	// headless builds keep stdout
+		redirector = [NTXOutputRedirect redirect_stdout];
+		[redirector setListener:self];
+	}
 #endif
 }
 

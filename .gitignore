@@ -14,3 +14,7 @@ doc/
 Context/VF+Function/
 Context/ROM Maps/2.0 (526205) - décodée
 Context/Engineering/
+
+# build outputs
+*.newtonpkg
+!NTX/Context/*.newtonpkg

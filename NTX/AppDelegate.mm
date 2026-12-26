@@ -8,6 +8,7 @@
 
 #import "AppDelegate.h"
 #import "ProjectWindowController.h"
+#import "ProjectDocument.h"
 #import "ToolkitProtocolController.h"
 #import "Preferences.h"
 #import "Utilities.h"
@@ -94,6 +95,38 @@ extern void PrintCode(RefArg inFunc);
 	gDateFormatter = [[NSDateFormatter alloc] init];
 	[gDateFormatter setDateStyle:NSDateFormatterFullStyle];
 	[gDateFormatter setTimeStyle:NSDateFormatterShortStyle];
+
+	// headless build: NTX.app/Contents/MacOS/NTX -build path/to/project.newtonproj
+	NSArray<NSString *> * args = NSProcessInfo.processInfo.arguments;
+	NSUInteger buildArg = [args indexOfObject:@"-build"];
+	if (buildArg != NSNotFound && buildArg + 1 < args.count) {
+		NSString * projectPath = args[buildArg + 1];
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self headlessBuild:projectPath];
+		});
+	}
+}
+
+
+/*------------------------------------------------------------------------------
+	Build a project without user interaction, then quit.
+	Exit status is 0 if a package (or stream) was written.
+------------------------------------------------------------------------------*/
+
+- (void)headlessBuild:(NSString *)inPath {
+	NSURL * url = [NSURL fileURLWithPath:inPath.stringByStandardizingPath];
+	NSError *__autoreleasing err = nil;
+	NTXProjectDocument * project = [NSDocumentController.sharedDocumentController makeDocumentWithContentsOfURL:url ofType:@"com.newton.project" error:&err];
+	if (project == nil) {
+		fprintf(stderr, "Cannot open project %s: %s\n", url.fileSystemRepresentation, err.localizedDescription.UTF8String);
+		exit(2);
+	}
+	NSURL * pkg = [project buildPkg];
+	fflush(stdout);
+	if (pkg) {
+		fprintf(stderr, "Wrote %s\n", pkg.fileSystemRepresentation);
+	}
+	exit(pkg ? 0 : 1);
 }
 
 

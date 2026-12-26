@@ -31,3 +31,17 @@ NewtonScript | .newtonscript
 Layout | .newtonlayout
 Stream | .newtonstream
 Package | .newtonpkg
+
+
+HEADLESS BUILDS
+----
+NTX can build a project without its UI, which is handy from a terminal or a script:
+
+    NTX.app/Contents/MacOS/NTX -build path/to/Project.newtonproj
+
+Progress and errors go to stderr/stdout; the package is written next to the project
+as `<Project>.newtonpkg`, and the exit status is 0 only if a package was written.
+
+`Demos/Hello` is an application written entirely as NewtonScript text: a script item
+marked as the main layout supplies the application’s base view template as the value
+of its last expression, so no `.newtonlayout` is needed.

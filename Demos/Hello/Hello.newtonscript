@@ -1,0 +1,37 @@
+// Hello — a Newton app written entirely in NewtonScript text, built with NTX.
+// The value of the last expression is the application's base view template.
+
+{
+	_proto: protoFloatNGo,
+	viewFlags: vVisible + vApplication + vClickable,
+	viewFormat: vfFillWhite + vfFrameDragger + vfPen(7) + vfInset(1) + vfRound(5),
+	viewBounds: {left: 0, top: 0, right: 220, bottom: 150},
+	viewJustify: vjParentCenterH + vjParentCenterV,
+	tapCount: 0,
+
+	stepChildren: [
+		{	_proto: protoStaticText,
+			viewBounds: {left: 10, top: 20, right: 200, bottom: 44},
+			viewJustify: vjCenterH,
+			viewFont: {family: 'espy, face: kFaceBold, size: 12},
+			text: "Hello, Newton!" },
+		{	_proto: protoStaticText,
+			debug: "counter",
+			viewBounds: {left: 10, top: 56, right: 200, bottom: 74},
+			viewJustify: vjCenterH,
+			text: "Tap the button" },
+		{	_proto: protoTextButton,
+			viewBounds: {left: 60, top: 96, right: 150, bottom: 114},
+			text: "Tap me",
+			buttonClickScript: func()
+				begin
+				tapCount := tapCount + 1;
+				SetValue(counter, 'text, "Tapped " & NumberStr(tapCount) & " time" & (if tapCount = 1 then "" else "s"));
+				end }
+	],
+
+	viewSetupFormScript: func()
+		begin
+		tapCount := 0;
+		end
+}

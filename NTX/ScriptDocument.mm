@@ -13,6 +13,7 @@
 #import "ScriptViewController.h"
 
 extern Ref		ParseFile(const char * inFilename);
+extern Ref		ParseFileOrThrow(const char * inFilename);
 
 
 /* -----------------------------------------------------------------------------
@@ -113,8 +114,10 @@ extern Ref		ParseFile(const char * inFilename);
 	NSError * __autoreleasing err = nil;
 	[self writeToURL:self.fileURL ofType:@"com.newton.script" error:&err];
 
-	ParseFile(self.fileURL.fileSystemRepresentation);
-	return NILREF;
+	// compile errors must fail the build, so use the rethrowing variant;
+	// the value of the final expression is returned so that a script marked
+	// as the main layout can supply the application’s base view template
+	return ParseFileOrThrow(self.fileURL.fileSystemRepresentation);
 }
 
 
