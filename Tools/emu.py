@@ -5,7 +5,7 @@ install / run / inspect / screenshot cycles.
   emu.py start [--window] [--cold] [--state NAME]
                                          boot; --window shows the emulator in a window
                                          you can watch and use (otherwise headless, and
-                                         states/base.state is restored if present)
+                                         states/headless-base.state is restored if present)
   emu.py stop [--save NAME]              quit, optionally saving a state first
   emu.py status
   emu.py ns 'code'                       evaluate NewtonScript, print the result
@@ -143,7 +143,9 @@ def start(args):
            '--log-level=error,Guest=info']
     state = None
     if not args.cold:
-        state = os.path.join(STATES, (args.state or 'base') + '.state')
+        # the headless emulator can't load the window's states (its REx is a file,
+        # the window's is built in, so the ROM checksum differs)
+        state = os.path.join(STATES, (args.state or 'headless-base') + '.state')
         if not os.path.exists(state):
             if args.state:
                 die('no state %s' % state)

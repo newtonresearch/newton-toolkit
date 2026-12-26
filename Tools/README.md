@@ -34,6 +34,6 @@ Build the native tools (`ntkenv`, `nsoftool`, `pkgdump`) with `make`. They link 
 
 - `ns` and `nsfile` print the result in full (frames and arrays to a depth), and any exception with its error code; output of the Newton's `Print` and `Write` comes first. Exit status 2 means an exception.
 - `install` removes an installed copy first and returns once the package is on the store.
-- Headless `start` restores `states/base.state` if there is one (`--cold` boots from the flash instead), so every run starts from the same Newton. `start --window --state NAME` restores a state in the window.
+- Headless `start` restores `states/headless-base.state` if there is one (a state saved by the window cannot be restored headless: the REx differs, so the ROM checksum does) (`--cold` boots from the flash instead), so every run starts from the same Newton. `start --window --state NAME` restores a state in the window.
 - Both modes use the same flash. The window gets a private `$HOME` (`window-home`), so your own Einstein settings stay as they are.
 - Files go to `../../emu` (`EMU_HOME`); the ROM is read from `../../roms/2000` (`EMU_ROM_DIR`). `guest.log` holds the Newton's output.
