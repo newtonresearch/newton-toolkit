@@ -955,9 +955,28 @@ extern Ref ForwardReference(Ref r);
 			RefStruct * r = (RefStruct *)x->data;
 			RefVar errCode(IsFrame(*r) ? GetFrameSlot(*r, SYMA(errorCode)) : NILREF);
 			err = ISINT(errCode) ? RINT(errCode) : -1;
-			fprintf(stderr, "Exception %s\n", x->name);
-			PrintObject(*r, 0);
-			fprintf(stdout, "\n");
+			RefVar file(IsFrame(*r) ? GetFrameSlot(*r, SYMA(filename)) : NILREF);
+			RefVar line(IsFrame(*r) ? GetFrameSlot(*r, SYMA(lineNumber)) : NILREF);
+			if (IsString(file) && ISINT(line)) {
+				// an error while evaluating a source file: say where, as best we know
+				const char * fileStr = BinaryData(ASCIIString(file));
+				if (NOTNIL(GetFrameSlot(*r, MakeSymbol("lineIsStatementStart"))))
+					REPprintf("Error in %s, in the statement starting at line %d:\n", fileStr, (int)RINT(line));
+				else
+					REPprintf("Error in %s, line %d:\n", fileStr, (int)RINT(line));
+				RefVar value(GetFrameSlot(*r, SYMA(value)));
+				REPprintf("%s (%d)", x->name, err);
+				if (NOTNIL(value)) {
+					REPprintf(" -- ");
+					PrintObject(value, 0);
+				}
+				REPprintf("\n");
+				REPflush();
+			} else {
+				fprintf(stderr, "Exception %s\n", x->name);
+				PrintObject(*r, 0);
+				fprintf(stdout, "\n");
+			}
 		} else {
 			err = (NewtonErr)(long)x->data;
 			fprintf(stderr, "Exception %s (%d)\n", x->name ? x->name : "?", err);
