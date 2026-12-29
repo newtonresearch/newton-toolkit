@@ -9,6 +9,7 @@
 */
 
 #import "MNPSerialEndpoint.h"
+#include <sys/stat.h>
 #import "GeneralPrefsViewController.h"
 #import "DockErrors.h"
 
@@ -198,6 +199,20 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	}
 	IOObjectRelease(serialPortIterator);
 
+	// Adapters without a macOS driver can be run by a program that offers a pseudo-terminal, which IOKit doesn't know.
+	// Such a program adds a link to it, named for the adapter, to ~/Library/Application Support/Serial Ports
+	NSString * folder = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Serial Ports"];
+	NSArray * names = [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:NULL];
+	for (NSString * name in [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)]) {
+		struct stat info;
+		NSString * path = [folder stringByAppendingPathComponent:name];
+		// stat() follows the link: this leaves out one whose program has quit
+		if (![name hasPrefix:@"."] && stat(path.fileSystemRepresentation, &info) == 0 && S_ISCHR(info.st_mode)) {
+			[ports addObject:@{ @"name":name, @"path":path }];
+			result = noErr;
+		}
+	}
+
 	if (result == noErr) {
 		*outPorts = [NSArray arrayWithArray:ports];
 	}
@@ -302,9 +317,11 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 					NSLog(@"\nError setting tty attributes %s - %s (%d).", dev, strerror(errno), errno); )
 
 #if kDebugOn
-		int modem;
-		XFAILIF(ioctl(self.rfd, TIOCMGET, &modem) == -1,
-					NSLog(@"\nError getting modem signals %s - %s (%d).", dev, strerror(errno), errno); )
+		int modem = 0;
+		// a pseudo-terminal, such as a user-space USB adapter driver offers, has no modem signals: carry on without them
+		if (ioctl(self.rfd, TIOCMGET, &modem) == -1) {
+			NSLog(@"\nError getting modem signals %s - %s (%d).", dev, strerror(errno), errno);
+		}
 		const char * sDCD = (modem & TIOCM_CD) ? "DCD" : "dcd";
 		const char * sDTR = (modem & TIOCM_DTR)? "DTR" : "dtr";
 		const char * sDSR = (modem & TIOCM_DSR)? "DSR" : "dsr";
