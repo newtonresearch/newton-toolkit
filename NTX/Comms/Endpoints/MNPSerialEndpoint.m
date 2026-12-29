@@ -352,11 +352,11 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 
 /* -----------------------------------------------------------------------------
 	Start acknowledgement timer T401.
-	1 second.
+	3 seconds: a Newton that is busy storing a package can take more than one.
 ----------------------------------------------------------------------------- */
 
 - (void)startT401 {
-	timerT401 = 1;
+	timerT401 = 3;
 }
 
 - (void)stopT401 {
@@ -388,7 +388,9 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 - (void)inactiveTimeOut {
 	// no activity for the last 3 seconds -- say we’re alive by re-acking last LT frame
 	[self startT403];	// reset inactivity timer
-	[self xmitLA:YES];
+	if (!isACKPending && wFrameBuf.count == 0) {	// the LA would overwrite an LT frame that may have to be sent again
+		[self xmitLA:YES];
+	}
 }
 
 
@@ -405,12 +407,15 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 		if ((err = [self unframe:inFrameBuf]) == noErr)	// this drains the inFrameBuf, but might not build a whole packet
 			// despatch to packet handler
 			err = [self processFrame:ioData];
+		else if (err == kSerErrCRCError) {
+			// ask for it again, and go on until inFrameBuf is drained:
+			// a byte left in it would damage every frame that follows
+			[self xmitLA:NO];
+			err = noErr;
+		}
 	}
 	if (err == kCommsPartialData) {
 		err = noErr;
-	} else if (err == kSerErrCRCError) {
-		err = noErr;
-		[self xmitLA:NO];
 	}
 	return err;
 }
@@ -561,6 +566,11 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	// second char is frame type
 	int rFrameType = rFrameBuf.ptr[1];
 
+	// until a Newton asks for a link, anything else is left over from an earlier session:
+	// its LD would end this one before it began
+	if (!isLive && rFrameType != kLRFrameType)
+		return noErr;
+
 	switch (rFrameType) {
 	case kLRFrameType:
 		[self rcvLR];
@@ -636,14 +646,31 @@ if (gTraceIO) {
 ----------------------------------------------------------------------------- */
 
 - (void)rcvLA {
-	[self stopT401];
-
 	if (isLinkRequest) {
+		[self stopT401];
 		isLinkRequest = NO;
+		isHeld = isRefused = NO;
 		wSequence = 0;
 	} else {
-		isACKPending = NO;
-		// #### if ack seq no != sent seq no, we need to resend the frame
+		// LA: sequence number of the last frame received; credit, ie how many more it can take now
+		BOOL hasCredit = rFrameBuf.ptr[3] != 0;
+		isHeld = !hasCredit;		// don't send the next frame until it says it can take it
+		if (rFrameBuf.ptr[2] == (unsigned char)wSequence) {
+			[self stopT401];
+			isACKPending = NO;
+			isRefused = NO;
+		} else if (isACKPending) {
+			// it acknowledges an earlier frame, eg one we sent twice: that says nothing about the last one
+			if (!hasCredit) {
+				isRefused = YES;
+			} else if (isRefused) {
+				// ready again: send the one it refused
+				isRefused = NO;
+				[self startT401];
+				[wFrameBuf refill];
+			}
+			// else T401 will resend if need be
+		}
 	}
 }
 
@@ -736,7 +763,7 @@ NSLog(@" <-- received LD packet (disconnect)");
 
 - (void)writePage:(NCBuffer *)inFrameBuf from:(NSMutableData *)inDataBuf {
 	unsigned int count;
-	if (wFrameBuf.count == 0 && !isACKPending) {
+	if (wFrameBuf.count == 0 && !isACKPending && !isHeld) {
 		count = inDataBuf.length;
 		if (count > 0) {
 			unsigned char packetBuf[kMNPPacketSize];

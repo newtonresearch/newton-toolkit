@@ -97,6 +97,8 @@
 
 	BOOL					isLive;
 	BOOL					isACKPending;
+	BOOL					isHeld;			// the Newton said wait: LA with no credit
+	BOOL					isRefused;		// it did not take the last frame, because we sent it while held
 	int					timerT401;
 	int					timerT403;
 }
