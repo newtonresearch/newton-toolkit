@@ -347,6 +347,10 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 		if (--timerT403 == 0)
 			[self inactiveTimeOut];
 	}
+	if (timerHeld > 0) {
+		if (--timerHeld == 0)
+			isHeld = NO;		// the LA that ends the wait may have been lost: try again
+	}
 }
 
 
@@ -368,7 +372,7 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	// should limit number of attempts
 	isACKPending = YES;
 	[self startT401];
-	[wFrameBuf refill];
+	isResendDue = YES;
 }
 
 
@@ -388,9 +392,7 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 - (void)inactiveTimeOut {
 	// no activity for the last 3 seconds -- say we’re alive by re-acking last LT frame
 	[self startT403];	// reset inactivity timer
-	if (!isACKPending && wFrameBuf.count == 0) {	// the LA would overwrite an LT frame that may have to be sent again
-		[self xmitLA:YES];
-	}
+	[self xmitLA:YES];
 }
 
 
@@ -650,14 +652,16 @@ if (gTraceIO) {
 		[self stopT401];
 		isLinkRequest = NO;
 		isHeld = isRefused = NO;
+		isACKPending = isResendDue = NO;
 		wSequence = 0;
 	} else {
 		// LA: sequence number of the last frame received; credit, ie how many more it can take now
 		BOOL hasCredit = rFrameBuf.ptr[3] != 0;
 		isHeld = !hasCredit;		// don't send the next frame until it says it can take it
+		timerHeld = isHeld ? 10 : 0;
 		if (rFrameBuf.ptr[2] == (unsigned char)wSequence) {
 			[self stopT401];
-			isACKPending = NO;
+			isACKPending = isResendDue = NO;
 			isRefused = NO;
 		} else if (isACKPending) {
 			// it acknowledges an earlier frame, eg one we sent twice: that says nothing about the last one
@@ -667,7 +671,7 @@ if (gTraceIO) {
 				// ready again: send the one it refused
 				isRefused = NO;
 				[self startT401];
-				[wFrameBuf refill];
+				isResendDue = YES;
 			}
 			// else T401 will resend if need be
 		}
@@ -724,6 +728,8 @@ NSLog(@" <-- received LD packet (disconnect)");
 - (void)xmitLT:(const unsigned char *)inPacketBuf length:(NSUInteger)inCount {
 	ltFrameHeader[2] = ++wSequence;
 	[self send:ltFrameHeader data:inPacketBuf length:inCount];
+	// keep a copy to send again: wFrameBuf may hold an LA by then
+	ltFrame = [NSData dataWithBytes:wFrameBuf.basePtr length:wFrameBuf.count];
 	isACKPending = YES;
 	[self startT401];
 	// if it times out before we receive LA frame, resend the packet
@@ -732,12 +738,14 @@ NSLog(@" <-- received LD packet (disconnect)");
 
 /* -----------------------------------------------------------------------------
 	Send Link Acknowledge frame.
+	Actually, just say that one is due: -writePage: builds it when the frame
+	before it is out of wFrameBuf.
 ----------------------------------------------------------------------------- */
 
 - (void)xmitLA:(BOOL)inOK {
 	laFrameHeader[2] = rSequence;
 	laFrameHeader[3] = inOK;
-	[self send:laFrameHeader data:NULL length:0];
+	isLADue = YES;
 }
 
 
@@ -763,7 +771,16 @@ NSLog(@" <-- received LD packet (disconnect)");
 
 - (void)writePage:(NCBuffer *)inFrameBuf from:(NSMutableData *)inDataBuf {
 	unsigned int count;
-	if (wFrameBuf.count == 0 && !isACKPending && !isHeld) {
+	if (wFrameBuf.count > 0) {
+		// finish sending that first
+	} else if (isLADue) {
+		isLADue = NO;
+		[self send:laFrameHeader data:NULL length:0];
+	} else if (isResendDue) {
+		isResendDue = NO;
+		[wFrameBuf clear];
+		[wFrameBuf fill:(unsigned int)ltFrame.length from:ltFrame.bytes];
+	} else if (!isACKPending && !isHeld) {
 		count = inDataBuf.length;
 		if (count > 0) {
 			unsigned char packetBuf[kMNPPacketSize];
@@ -780,7 +797,7 @@ NSLog(@" <-- received LD packet (disconnect)");
 		if (count > inFrameBuf.freeSpace) {
 			count = inFrameBuf.freeSpace;
 		}
-		[inFrameBuf fill:count from:wFrameBuf.basePtr];
+		[inFrameBuf fill:count from:wFrameBuf.ptr];
 		[wFrameBuf drain:count];
 	}
 }
@@ -818,9 +835,6 @@ NSLog(@" <-- received LD packet (disconnect)");
 	// write CRC
 	wFrameBuf.nextChar = [wFCS get:0];
 	wFrameBuf.nextChar = [wFCS get:1];
-
-	// remember state in case we need to refill on NAK
-	[wFrameBuf mark];
 }
 
 
