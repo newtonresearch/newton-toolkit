@@ -97,6 +97,12 @@
 
 	BOOL					isLive;
 	BOOL					isACKPending;
+	BOOL					isHeld;			// the Newton said wait: LA with no credit
+	BOOL					isRefused;		// it did not take the last frame, because we sent it while held
+	BOOL					isLADue;			// send an LA next
+	BOOL					isResendDue;	// send the last LT frame again
+	NSData *				ltFrame;			// that frame
+	int					timerHeld;
 	int					timerT401;
 	int					timerT403;
 }

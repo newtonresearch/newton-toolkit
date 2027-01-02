@@ -9,6 +9,7 @@
 */
 
 #import "MNPSerialEndpoint.h"
+#include <sys/stat.h>
 #import "GeneralPrefsViewController.h"
 #import "DockErrors.h"
 
@@ -198,6 +199,20 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	}
 	IOObjectRelease(serialPortIterator);
 
+	// Adapters without a macOS driver can be run by a program that offers a pseudo-terminal, which IOKit doesn't know.
+	// Such a program adds a link to it, named for the adapter, to ~/Library/Application Support/Serial Ports
+	NSString * folder = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Serial Ports"];
+	NSArray * names = [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:NULL];
+	for (NSString * name in [names sortedArrayUsingSelector:@selector(localizedStandardCompare:)]) {
+		struct stat info;
+		NSString * path = [folder stringByAppendingPathComponent:name];
+		// stat() follows the link: this leaves out one whose program has quit
+		if (![name hasPrefix:@"."] && stat(path.fileSystemRepresentation, &info) == 0 && S_ISCHR(info.st_mode)) {
+			[ports addObject:@{ @"name":name, @"path":path }];
+			result = noErr;
+		}
+	}
+
 	if (result == noErr) {
 		*outPorts = [NSArray arrayWithArray:ports];
 	}
@@ -302,9 +317,11 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 					NSLog(@"\nError setting tty attributes %s - %s (%d).", dev, strerror(errno), errno); )
 
 #if kDebugOn
-		int modem;
-		XFAILIF(ioctl(self.rfd, TIOCMGET, &modem) == -1,
-					NSLog(@"\nError getting modem signals %s - %s (%d).", dev, strerror(errno), errno); )
+		int modem = 0;
+		// a pseudo-terminal, such as a user-space USB adapter driver offers, has no modem signals: carry on without them
+		if (ioctl(self.rfd, TIOCMGET, &modem) == -1) {
+			NSLog(@"\nError getting modem signals %s - %s (%d).", dev, strerror(errno), errno);
+		}
 		const char * sDCD = (modem & TIOCM_CD) ? "DCD" : "dcd";
 		const char * sDTR = (modem & TIOCM_DTR)? "DTR" : "dtr";
 		const char * sDSR = (modem & TIOCM_DSR)? "DSR" : "dsr";
@@ -347,16 +364,20 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 		if (--timerT403 == 0)
 			[self inactiveTimeOut];
 	}
+	if (timerHeld > 0) {
+		if (--timerHeld == 0)
+			isHeld = NO;		// the LA that ends the wait may have been lost: try again
+	}
 }
 
 
 /* -----------------------------------------------------------------------------
 	Start acknowledgement timer T401.
-	1 second.
+	3 seconds: a Newton that is busy storing a package can take more than one.
 ----------------------------------------------------------------------------- */
 
 - (void)startT401 {
-	timerT401 = 1;
+	timerT401 = 3;
 }
 
 - (void)stopT401 {
@@ -368,7 +389,7 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	// should limit number of attempts
 	isACKPending = YES;
 	[self startT401];
-	[wFrameBuf refill];
+	isResendDue = YES;
 }
 
 
@@ -405,12 +426,15 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 		if ((err = [self unframe:inFrameBuf]) == noErr)	// this drains the inFrameBuf, but might not build a whole packet
 			// despatch to packet handler
 			err = [self processFrame:ioData];
+		else if (err == kSerErrCRCError) {
+			// ask for it again, and go on until inFrameBuf is drained:
+			// a byte left in it would damage every frame that follows
+			[self xmitLA:NO];
+			err = noErr;
+		}
 	}
 	if (err == kCommsPartialData) {
 		err = noErr;
-	} else if (err == kSerErrCRCError) {
-		err = noErr;
-		[self xmitLA:NO];
 	}
 	return err;
 }
@@ -561,6 +585,11 @@ FindSerialPorts(io_iterator_t * matchingServices) {
 	// second char is frame type
 	int rFrameType = rFrameBuf.ptr[1];
 
+	// until a Newton asks for a link, anything else is left over from an earlier session:
+	// its LD would end this one before it began
+	if (!isLive && rFrameType != kLRFrameType)
+		return noErr;
+
 	switch (rFrameType) {
 	case kLRFrameType:
 		[self rcvLR];
@@ -636,14 +665,33 @@ if (gTraceIO) {
 ----------------------------------------------------------------------------- */
 
 - (void)rcvLA {
-	[self stopT401];
-
 	if (isLinkRequest) {
+		[self stopT401];
 		isLinkRequest = NO;
+		isHeld = isRefused = NO;
+		isACKPending = isResendDue = NO;
 		wSequence = 0;
 	} else {
-		isACKPending = NO;
-		// #### if ack seq no != sent seq no, we need to resend the frame
+		// LA: sequence number of the last frame received; credit, ie how many more it can take now
+		BOOL hasCredit = rFrameBuf.ptr[3] != 0;
+		isHeld = !hasCredit;		// don't send the next frame until it says it can take it
+		timerHeld = isHeld ? 10 : 0;
+		if (rFrameBuf.ptr[2] == (unsigned char)wSequence) {
+			[self stopT401];
+			isACKPending = isResendDue = NO;
+			isRefused = NO;
+		} else if (isACKPending) {
+			// it acknowledges an earlier frame, eg one we sent twice: that says nothing about the last one
+			if (!hasCredit) {
+				isRefused = YES;
+			} else if (isRefused) {
+				// ready again: send the one it refused
+				isRefused = NO;
+				[self startT401];
+				isResendDue = YES;
+			}
+			// else T401 will resend if need be
+		}
 	}
 }
 
@@ -697,6 +745,8 @@ NSLog(@" <-- received LD packet (disconnect)");
 - (void)xmitLT:(const unsigned char *)inPacketBuf length:(NSUInteger)inCount {
 	ltFrameHeader[2] = ++wSequence;
 	[self send:ltFrameHeader data:inPacketBuf length:inCount];
+	// keep a copy to send again: wFrameBuf may hold an LA by then
+	ltFrame = [NSData dataWithBytes:wFrameBuf.basePtr length:wFrameBuf.count];
 	isACKPending = YES;
 	[self startT401];
 	// if it times out before we receive LA frame, resend the packet
@@ -705,12 +755,14 @@ NSLog(@" <-- received LD packet (disconnect)");
 
 /* -----------------------------------------------------------------------------
 	Send Link Acknowledge frame.
+	Actually, just say that one is due: -writePage: builds it when the frame
+	before it is out of wFrameBuf.
 ----------------------------------------------------------------------------- */
 
 - (void)xmitLA:(BOOL)inOK {
 	laFrameHeader[2] = rSequence;
 	laFrameHeader[3] = inOK;
-	[self send:laFrameHeader data:NULL length:0];
+	isLADue = YES;
 }
 
 
@@ -736,7 +788,16 @@ NSLog(@" <-- received LD packet (disconnect)");
 
 - (void)writePage:(NCBuffer *)inFrameBuf from:(NSMutableData *)inDataBuf {
 	unsigned int count;
-	if (wFrameBuf.count == 0 && !isACKPending) {
+	if (wFrameBuf.count > 0) {
+		// finish sending that first
+	} else if (isLADue) {
+		isLADue = NO;
+		[self send:laFrameHeader data:NULL length:0];
+	} else if (isResendDue) {
+		isResendDue = NO;
+		[wFrameBuf clear];
+		[wFrameBuf fill:(unsigned int)ltFrame.length from:ltFrame.bytes];
+	} else if (!isACKPending && !isHeld) {
 		count = inDataBuf.length;
 		if (count > 0) {
 			unsigned char packetBuf[kMNPPacketSize];
@@ -753,7 +814,7 @@ NSLog(@" <-- received LD packet (disconnect)");
 		if (count > inFrameBuf.freeSpace) {
 			count = inFrameBuf.freeSpace;
 		}
-		[inFrameBuf fill:count from:wFrameBuf.basePtr];
+		[inFrameBuf fill:count from:wFrameBuf.ptr];
 		[wFrameBuf drain:count];
 	}
 }
@@ -791,9 +852,6 @@ NSLog(@" <-- received LD packet (disconnect)");
 	// write CRC
 	wFrameBuf.nextChar = [wFCS get:0];
 	wFrameBuf.nextChar = [wFCS get:1];
-
-	// remember state in case we need to refill on NAK
-	[wFrameBuf mark];
 }
 
 
