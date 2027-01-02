@@ -7,15 +7,15 @@ Try executing the scripts in the Demos folder to get a flavour of what’s possi
 
 BUILDING
 ----
-Open the NTX Xcode 8 project. It builds for macOS Sierra, 64-bit.
+Open `NTX.xcodeproj` in Xcode. It builds a universal app (Apple Silicon and Intel) for macOS 11 and later. On the
+command line:
 
-The project's deployment target is macOS 11.0, so the app still runs there. Recent versions of Xcode no longer
-support targeting 11.0 and stop with an error. To build with one of those, override the target on the command
-line, without changing the project:
+    xcodebuild -project NTX.xcodeproj -scheme NTX -destination generic/platform=macOS
 
-    xcodebuild -project NTX.xcodeproj -scheme NTX -destination generic/platform=macOS MACOSX_DEPLOYMENT_TARGET=12.0
+Without the `-destination`, `xcodebuild` builds only for the Mac it runs on.
 
-The app you get from that build needs macOS 12.
+Recent versions of Xcode no longer support targeting macOS 11.0 and stop with an error. With one of those, add
+`MACOSX_DEPLOYMENT_TARGET=12.0` to the command instead of changing the project. The app then needs macOS 12.
 
 
 DEPENDENCIES
