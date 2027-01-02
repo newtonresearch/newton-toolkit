@@ -9,6 +9,14 @@ BUILDING
 ----
 Open the NTX Xcode 8 project. It builds for macOS Sierra, 64-bit.
 
+The project's deployment target is macOS 11.0, so the app still runs there. Recent versions of Xcode no longer
+support targeting 11.0 and stop with an error. To build with one of those, override the target on the command
+line, without changing the project:
+
+    xcodebuild -project NTX.xcodeproj -scheme NTX -destination generic/platform=macOS MACOSX_DEPLOYMENT_TARGET=12.0
+
+The app you get from that build needs macOS 12.
+
 
 DEPENDENCIES
 ----
