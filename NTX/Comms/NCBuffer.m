@@ -134,7 +134,7 @@
 	if (actualAmount > self.freeSpace) {
 		actualAmount = self.freeSpace;
 	}
-	memcpy(self.ptr, inBuf, actualAmount);
+	memcpy(self.basePtr + self.count, inBuf, actualAmount);	// after what is there already
 	[self fill:actualAmount];
 	return actualAmount;
 }

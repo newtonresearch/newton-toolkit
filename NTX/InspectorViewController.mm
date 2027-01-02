@@ -130,8 +130,10 @@
 
 #if !forDebug		// don’t redirect if you want an easy debug life
 	// redirect stdout to us
-	redirector = [NTXOutputRedirect redirect_stdout];
-	[redirector setListener:self];
+	if (![NSProcessInfo.processInfo.arguments containsObject:@"-build"]) {	// headless builds keep stdout
+		redirector = [NTXOutputRedirect redirect_stdout];
+		[redirector setListener:self];
+	}
 #endif
 }
 
@@ -200,6 +202,15 @@
 
 - (void)insertText:(NSString *)inText {
 	if (inText) {
+		// remote control: keep a log of what the Newton said
+		NSString * remote = [NSUserDefaults.standardUserDefaults stringForKey:@"remote"];
+		if (remote) {
+			FILE * log = fopen([remote stringByAppendingPathComponent:@"log"].fileSystemRepresentation, "a");
+			if (log) {
+				fputs(inText.UTF8String, log);
+				fclose(log);
+			}
+		}
 		NSAttributedString * str = [[NSAttributedString alloc] initWithString:inText attributes:newtonTxAttrs];
 		[inspectorView.textStorage insertAttributedString:str atIndex:inspectorView.selectedRange.location];
 	}

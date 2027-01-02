@@ -8,6 +8,7 @@
 
 #import "AppDelegate.h"
 #import "ProjectWindowController.h"
+#import "ProjectDocument.h"
 #import "ToolkitProtocolController.h"
 #import "Preferences.h"
 #import "Utilities.h"
@@ -79,6 +80,10 @@ extern void PrintCode(RefArg inFunc);
 	path = [NSBundle.mainBundle URLForResource:@"GlobalFunctions" withExtension:@"newtonscript"];
 	ParseFile(path.fileSystemRepresentation);
 
+	// build-time helpers for projects, eg IconFromText
+	path = [NSBundle.mainBundle URLForResource:@"BuildFunctions" withExtension:@"newtonscript"];
+	ParseFile(path.fileSystemRepresentation);
+
 	// start listening for notifications re: cmd-return
 	[NSNotificationCenter.defaultCenter addObserver:self
 														selector:@selector(evaluateNewtonScript:)
@@ -94,6 +99,84 @@ extern void PrintCode(RefArg inFunc);
 	gDateFormatter = [[NSDateFormatter alloc] init];
 	[gDateFormatter setDateStyle:NSDateFormatterFullStyle];
 	[gDateFormatter setTimeStyle:NSDateFormatterShortStyle];
+
+	NSString * remote = [NSUserDefaults.standardUserDefaults stringForKey:@"remote"];
+	if (remote) {
+		// don't let App Nap slow the timers down, such as the one that resends a frame
+		static id activity;
+		activity = [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep reason:@"remote control of a Newton"];
+		[NSTimer scheduledTimerWithTimeInterval:0.2 target:self selector:@selector(pollRemote:) userInfo:remote repeats:YES];
+	}
+
+	// headless build: NTX.app/Contents/MacOS/NTX -build path/to/project.newtonproj
+	NSArray<NSString *> * args = NSProcessInfo.processInfo.arguments;
+	NSUInteger buildArg = [args indexOfObject:@"-build"];
+	if (buildArg != NSNotFound && buildArg + 1 < args.count) {
+		NSString * projectPath = args[buildArg + 1];
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self headlessBuild:projectPath];
+		});
+	}
+}
+
+
+/*------------------------------------------------------------------------------
+	Remote control: NTX.app --args -remote DIR
+	A script writes one command to DIR/command; it is deleted once it was started.
+		status			write "tethered" or "not tethered" to DIR/status
+		ns TEXT			evaluate NewtonScript on the tethered Newton
+		install PATH	install a package
+		shot PATH		save a screenshot as TIFF
+	What the Newton says is appended to DIR/log.
+------------------------------------------------------------------------------*/
+static NSString * gRemoteShotPath = nil;
+
+- (void)pollRemote:(NSTimer *)inTimer {
+	fflush(stdout);	// so that the log is complete
+	NSString * dir = inTimer.userInfo;
+	NSString * path = [dir stringByAppendingPathComponent:@"command"];
+	NSString * line = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+	if (line == nil)
+		return;
+	line = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+	NSRange space = [line rangeOfString:@" "];
+	NSString * verb = space.length ? [line substringToIndex:space.location] : line;
+	NSString * arg = space.length ? [line substringFromIndex:space.location+1] : @"";
+	BOOL isTethered = gNTXNub.isTethered;
+	[(isTethered ? @"tethered" : @"not tethered") writeToFile:[dir stringByAppendingPathComponent:@"status"] atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+	if (isTethered) {
+		if ([verb isEqualToString:@"ns"])
+			[gNTXNub evaluate:arg];
+		else if ([verb isEqualToString:@"install"])
+			[gNTXNub installPackage:[NSURL fileURLWithPath:arg]];
+		else if ([verb isEqualToString:@"shot"]) {
+			gRemoteShotPath = arg;
+			[gNTXNub takeScreenshot];
+		}
+	}
+	[NSFileManager.defaultManager removeItemAtPath:path error:NULL];
+}
+
+
+/*------------------------------------------------------------------------------
+	Build a project without user interaction, then quit.
+	Exit status is 0 if a package (or stream) was written.
+------------------------------------------------------------------------------*/
+
+- (void)headlessBuild:(NSString *)inPath {
+	NSURL * url = [NSURL fileURLWithPath:inPath.stringByStandardizingPath];
+	NSError *__autoreleasing err = nil;
+	NTXProjectDocument * project = [NSDocumentController.sharedDocumentController makeDocumentWithContentsOfURL:url ofType:@"com.newton.project" error:&err];
+	if (project == nil) {
+		fprintf(stderr, "Cannot open project %s: %s\n", url.fileSystemRepresentation, err.localizedDescription.UTF8String);
+		exit(2);
+	}
+	NSURL * pkg = [project buildPkg];
+	fflush(stdout);
+	if (pkg) {
+		fprintf(stderr, "Wrote %s\n", pkg.fileSystemRepresentation);
+	}
+	exit(pkg ? 0 : 1);
 }
 
 
@@ -332,6 +415,11 @@ extern void PrintCode(RefArg inFunc);
 }
 
 - (void)showScreenshot:(NSImage *)inShot {
+	if (gRemoteShotPath) {
+		[[inShot TIFFRepresentation] writeToFile:gRemoteShotPath atomically:YES];
+		gRemoteShotPath = nil;
+		return;
+	}
 	if (inShot != nil) {
 	// play shutter release sound
 		NSSound * shutterClick = [NSSound soundNamed: @"click"];
@@ -347,8 +435,9 @@ extern void PrintCode(RefArg inFunc);
 			//	save into temporary file
 			NSString * fileName = [NSString stringWithFormat:@"Screenshot-%@.tiff", NSProcessInfo.processInfo.globallyUniqueString];
 			NSURL * fileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:fileName]];
+			if ([tiffData writeToURL:fileURL atomically:NO])
 			//	open it in Preview
-			[NSWorkspace.sharedWorkspace openURL:fileURL];
+				[NSWorkspace.sharedWorkspace openURL:fileURL];
 #else
 			//	save into file chosen by user
 			NSSavePanel * chooser = [NSSavePanel savePanel];

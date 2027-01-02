@@ -283,6 +283,7 @@ NSString * const NTXPackageFileType = @"com.newton.package";
 
 - (void)report:(NSString *)inFeedback {
 	self.windowController.progress.localizedDescription = inFeedback;
+	fprintf(stderr, "%s\n", inFeedback.UTF8String);	// for headless (-build) builds
 }
 
 
@@ -359,7 +360,21 @@ NSString * const NTXPackageFileType = @"com.newton.package";
 						}
 					}
 				}
-				//XFAIL(!itemURL) ?
+				// projects moved between machines carry stale absolute paths:
+				// fall back to the relative path, then to the file’s name in the project folder
+				if (itemURL && ![NSFileManager.defaultManager fileExistsAtPath:itemURL.path]) {
+					NSURL * altURL = nil;
+					pathRef = GetFrameSlot(fileRef, MakeSymbol("relativePath"));
+					if (NOTNIL(pathRef)) {
+						altURL = [inProjectURL URLByAppendingPathComponent:MakePathString(pathRef)];
+					}
+					if (altURL == nil || ![NSFileManager.defaultManager fileExistsAtPath:altURL.path]) {
+						altURL = [inProjectURL URLByAppendingPathComponent:itemURL.lastPathComponent];
+					}
+					if ([NSFileManager.defaultManager fileExistsAtPath:altURL.path]) {
+						itemURL = altURL;
+					}
+				}
 				filetype = RINT(GetFrameSlot(projItem, MakeSymbol("type")));
 				if (filetype < 0)	// plainC files may not be encoded correctly by Mac->Win converter
 					filetype = kNativeCodeFileType;
@@ -814,7 +829,10 @@ extern Ref ForwardReference(Ref r);
 
 				// evaluate all sources
 				RefVar theForm([self evaluate]);
-				// if there was an exception/error then bail now
+				if (!IsFrame(theForm)) {
+					REPprintf("No main layout: mark a layout (or a script whose last expression is the base view template) as the main layout.\n");
+					ThrowErr(exFrames, kNSErrNotAFrame);
+				}
 				// NTK seems to do this:
 				SetFrameSlot(theForm, SYMA(appSymbol), GetGlobalConstant(MakeSymbol("kAppSymbol")));
 
@@ -931,7 +949,38 @@ extern Ref ForwardReference(Ref r);
 	}
 	newton_catch_all
 	{
-		err = (NewtonErr)(long)CurrentException()->data;
+		Exception * x = CurrentException();
+		if (x->name && strstr(x->name, "type.ref") != NULL) {
+			// data is a RefStruct* -- typically a frame with errorCode/value slots
+			RefStruct * r = (RefStruct *)x->data;
+			RefVar errCode(IsFrame(*r) ? GetFrameSlot(*r, SYMA(errorCode)) : NILREF);
+			err = ISINT(errCode) ? RINT(errCode) : -1;
+			RefVar file(IsFrame(*r) ? GetFrameSlot(*r, SYMA(filename)) : NILREF);
+			RefVar line(IsFrame(*r) ? GetFrameSlot(*r, SYMA(lineNumber)) : NILREF);
+			if (IsString(file) && ISINT(line)) {
+				// an error while evaluating a source file: say where, as best we know
+				const char * fileStr = BinaryData(ASCIIString(file));
+				if (NOTNIL(GetFrameSlot(*r, MakeSymbol("lineIsStatementStart"))))
+					REPprintf("Error in %s, in the statement starting at line %d:\n", fileStr, (int)RINT(line));
+				else
+					REPprintf("Error in %s, line %d:\n", fileStr, (int)RINT(line));
+				RefVar value(GetFrameSlot(*r, SYMA(value)));
+				REPprintf("%s (%d)", x->name, err);
+				if (NOTNIL(value)) {
+					REPprintf(" -- ");
+					PrintObject(value, 0);
+				}
+				REPprintf("\n");
+				REPflush();
+			} else {
+				fprintf(stderr, "Exception %s\n", x->name);
+				PrintObject(*r, 0);
+				fprintf(stdout, "\n");
+			}
+		} else {
+			err = (NewtonErr)(long)x->data;
+			fprintf(stderr, "Exception %s (%d)\n", x->name ? x->name : "?", err);
+		}
 		self.parts = nil;
 	}
 	end_try;
@@ -1050,11 +1099,13 @@ const char * const kPackageMagicNumber = "package01";
 	dir = (PackageDirectory *)pkgData.mutableBytes;	// data may have moved
 	partEntry = dir->parts;
 	ULong partInfoOffset = copyrightStrLen + nameStrLen;
+	ArrayIndex infoPartNum = 0;
 	for (NTXPackagePart * part in self.parts) {
-		[pkgData appendBytes:part.info length:part.infoLen];
-		partEntry->info.offset = partInfoOffset;
+		// appending may reallocate pkgData, so address the entry afresh each time
+		dir = (PackageDirectory *)pkgData.mutableBytes;
+		dir->parts[infoPartNum++].info.offset = partInfoOffset;
 		partInfoOffset += part.infoLen;
-		++partEntry;
+		[pkgData appendBytes:part.info length:part.infoLen];
 	}
 
 // align pkgData
@@ -1303,6 +1354,11 @@ FixUpRef(Ref inRef, ArrayObject32 * &ioObjPtr, char * inBasePtr, RefOffsetMap &i
 
 @implementation NTXPackagePart
 
+- (void)dealloc {
+	free((void *)infoStr);
+}
+
+
 - (id)initWithRawData:(const void *)content size:(int)contentSize type:(const char *)type {
 	if (self = [super init]) {
 		_dirEntry.type = type ? *(ULong *)type : 0;
@@ -1377,7 +1433,8 @@ FixUpRef(Ref inRef, ArrayObject32 * &ioObjPtr, char * inBasePtr, RefOffsetMap &i
 		NSString * platformVerStr1 = MakeNSSymbol(GetFrameSlot(pf, MakeSymbol("platformFile")));
 		NSString * platformVerStr2 = MakeNSSymbol(GetFrameSlot(pf, SYMA(version)));
 		NSString * toolkitVerStr = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
-		infoStr = [NSString stringWithFormat:@"Newton Toolkit %@; platform file %@ %@", toolkitVerStr, platformVerStr1, platformVerStr2].UTF8String;
+		// strdup: -UTF8String points into an autoreleased object that may be gone before we use it
+		infoStr = strdup([NSString stringWithFormat:@"Newton Toolkit %@; platform file %@ %@", toolkitVerStr, platformVerStr1, platformVerStr2].UTF8String);
 	}
 	return infoStr;
 }

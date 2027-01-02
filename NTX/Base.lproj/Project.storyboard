@@ -101,7 +101,6 @@
                     <connections>
                         <outlet property="infoItem" destination="jZo-4J-6Pd" id="RPC-h0-jLi"/>
                         <outlet property="sourceListItem" destination="ERi-1r-7Sj" id="M88-iW-ak0"/>
-                        <outlet property="view" destination="fXh-iO-dkS" id="bzM-hc-EqC"/>
                         <segue destination="M3q-Kd-b30" kind="relationship" relationship="splitItems" id="jNc-xg-Cpv"/>
                         <segue destination="BMv-W5-Nbg" kind="relationship" relationship="splitItems" id="0LK-7s-WIp"/>
                         <segue destination="zuq-Gi-Nx0" kind="relationship" relationship="splitItems" id="PML-ws-n5e"/>
@@ -282,7 +281,6 @@
                     </splitView>
                     <connections>
                         <outlet property="inspectorItem" destination="FbL-98-hrU" id="t9W-8T-tbE"/>
-                        <outlet property="view" destination="uL0-f5-bn6" id="8Nv-uh-Ji3"/>
                         <segue destination="l24-e1-ihV" kind="relationship" relationship="splitItems" id="Tx0-aT-ewi"/>
                         <segue destination="gzp-rH-4cj" kind="relationship" relationship="splitItems" id="iN4-Ez-hgQ"/>
                     </connections>

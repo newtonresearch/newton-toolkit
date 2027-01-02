@@ -1,0 +1,74 @@
+// Hello — a Newton app written entirely in NewtonScript text, built with NTX.
+// The value of the last expression is the application's base view template.
+
+// The Extras drawer icon, drawn as text: '#' is black. IconFromText (an NTX
+// build-time function) makes the bitmap, and its mask from the drawing's outline.
+SetPartFrameSlot('icon, IconFromText([
+	"....######################....",
+	"...#......................#...",
+	"..#........................#..",
+	".#..........................#.",
+	".#..........................#.",
+	".#......##..##..##..##......#.",
+	".#......##..##......##......#.",
+	".#......##..##..##..##......#.",
+	".#......######..##..##......#.",
+	".#......##..##..##..##......#.",
+	".#......##..##..##..........#.",
+	".#......##..##..##..##......#.",
+	".#..........................#.",
+	".#..........................#.",
+	"..#........................#..",
+	"...#......................#...",
+	"....####...###############....",
+	".......#..#...................",
+	"......#.##....................",
+	".....###......................",
+	"....##........................"]));
+
+// The tap-count label. It is declared to the base view (see stepAllocateContext
+// below), which is what NTK's "Declare To" does: the base view gets a slot
+// named 'counter that refers to this child view at run time, and the child's
+// preAllocatedContext tells the OS to reuse that view rather than build another.
+DefConst('kCounterTemplate, {
+	_proto: protoStaticText,
+	preAllocatedContext: 'counter,
+	viewBounds: {left: 10, top: 56, right: 200, bottom: 74},
+	viewJustify: vjCenterH,
+	text: "Tap the button" });
+
+{
+	_proto: protoFloatNGo,
+	// No vVisible on an application's base view: the system opens and closes it.
+	// (With vVisible set, the first tap in Extras toggles the app closed.)
+	viewFlags: vApplication + vClickable,
+	declareSelf: 'base,		// as NTK does for every application base view
+	viewFormat: vfFillWhite + vfFrameDragger + vfPen(7) + vfInset(1) + vfRound(5),
+	viewBounds: {left: 0, top: 0, right: 220, bottom: 150},
+	viewJustify: vjParentCenterH + vjParentCenterV,
+	tapCount: 0,
+	counter: nil,
+	stepAllocateContext: ['counter, kCounterTemplate],
+
+	stepChildren: [
+		{	_proto: protoStaticText,
+			viewBounds: {left: 10, top: 20, right: 200, bottom: 44},
+			viewJustify: vjCenterH,
+			viewFont: {family: 'espy, face: kFaceBold, size: 12},
+			text: "Hello, Newton!" },
+		kCounterTemplate,
+		{	_proto: protoTextButton,
+			viewBounds: {left: 60, top: 96, right: 150, bottom: 114},
+			text: "Tap me",
+			buttonClickScript: func()
+				begin
+				tapCount := tapCount + 1;
+				SetValue(counter, 'text, "Tapped " & NumberStr(tapCount) & " time" & (if tapCount = 1 then "" else "s"));
+				end }
+	],
+
+	viewSetupFormScript: func()
+		begin
+		tapCount := 0;
+		end
+}

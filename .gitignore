@@ -14,3 +14,14 @@ doc/
 Context/VF+Function/
 Context/ROM Maps/2.0 (526205) - décodée
 Context/Engineering/
+
+# build outputs
+*.newtonpkg
+!NTX/Context/*.newtonpkg
+
+# Tools: built by `make`
+Tools/bin/
+Tools/nsoftool
+Tools/ntkenv
+Tools/pkgdump
+Tools/__pycache__/

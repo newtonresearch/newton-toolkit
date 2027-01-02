@@ -38,7 +38,6 @@
 		F42AD8891AC05DF300F18E96 /* DVTViewNavigators_10_10.pdf in Resources */ = {isa = PBXBuildFile; fileRef = F42AD8861AC05DF300F18E96 /* DVTViewNavigators_10_10.pdf */; };
 		F42AD88A1AC05DF300F18E96 /* DVTViewUtilities_10_10.pdf in Resources */ = {isa = PBXBuildFile; fileRef = F42AD8871AC05DF300F18E96 /* DVTViewUtilities_10_10.pdf */; };
 		F42AD8971AC0660D00F18E96 /* GeneralPrefsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = F42AD8931AC0660D00F18E96 /* GeneralPrefsViewController.m */; };
-		F42C9A3D1E65B523007F9095 /* dsa_pub.pem in Resources */ = {isa = PBXBuildFile; fileRef = F42C9A3C1E65B523007F9095 /* dsa_pub.pem */; };
 		F45C934D0B85AEB300D4FE3B /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F42206B609BDC68A00E48AEB /* IOKit.framework */; };
 		F46105B90A82222A006CEC0A /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F46105B80A82222A006CEC0A /* AppKit.framework */; };
 		F477F5AA1E5EFBD700208D48 /* pkg.icns in Resources */ = {isa = PBXBuildFile; fileRef = F477F5A91E5EFBD700208D48 /* pkg.icns */; };
@@ -63,6 +62,7 @@
 		F4A5F23F17D63E300004B6DB /* EditorCommands in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FA90BE9DCA9004937CC /* EditorCommands */; };
 		F4A5F24017D63E330004B6DB /* GlobalData.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */; };
 		F4A5F24117D63E360004B6DB /* GlobalFunctions.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */; };
+		18BB7E406ED9D32662B1F4EB /* BuildFunctions.newtonscript in Copy NewtonScripts */ = {isa = PBXBuildFile; fileRef = AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */; };
 		F4A927850945EC6400F746B2 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 29B97316FDCFA39411CA2CEA /* main.m */; };
 		F4A9278B0945EC6400F746B2 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		F4AE56C21B00B35C00F15F10 /* NRBox.m in Sources */ = {isa = PBXBuildFile; fileRef = F4AE56C01B00B35C00F15F10 /* NRBox.m */; };
@@ -98,6 +98,7 @@
 				F4A5F23F17D63E300004B6DB /* EditorCommands in Copy NewtonScripts */,
 				F4A5F24017D63E330004B6DB /* GlobalData.newtonscript in Copy NewtonScripts */,
 				F4A5F24117D63E360004B6DB /* GlobalFunctions.newtonscript in Copy NewtonScripts */,
+				18BB7E406ED9D32662B1F4EB /* BuildFunctions.newtonscript in Copy NewtonScripts */,
 			);
 			name = "Copy NewtonScripts";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -177,7 +178,6 @@
 		F42AD8871AC05DF300F18E96 /* DVTViewUtilities_10_10.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; name = DVTViewUtilities_10_10.pdf; path = NTX/Images/DVTViewUtilities_10_10.pdf; sourceTree = "<group>"; };
 		F42AD8921AC0660D00F18E96 /* GeneralPrefsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = GeneralPrefsViewController.h; path = NTX/Preferences/GeneralPrefsViewController.h; sourceTree = "<group>"; };
 		F42AD8931AC0660D00F18E96 /* GeneralPrefsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = GeneralPrefsViewController.m; path = NTX/Preferences/GeneralPrefsViewController.m; sourceTree = "<group>"; };
-		F42C9A3C1E65B523007F9095 /* dsa_pub.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = dsa_pub.pem; path = /Users/simon/Projects/Sparkle/Certificates/dsa_pub.pem; sourceTree = "<absolute>"; };
 		F46105B80A82222A006CEC0A /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		F477F5A91E5EFBD700208D48 /* pkg.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = pkg.icns; path = NTX/Images/pkg.icns; sourceTree = "<group>"; };
 		F477F5AB1E5F66A500208D48 /* UpdatePrefsViewController.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = UpdatePrefsViewController.png; path = NTX/Images/UpdatePrefsViewController.png; sourceTree = "<group>"; };
@@ -237,6 +237,7 @@
 		F4D44FA90BE9DCA9004937CC /* EditorCommands */ = {isa = PBXFileReference; lastKnownFileType = file; path = EditorCommands; sourceTree = "<group>"; };
 		F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = GlobalData.newtonscript; sourceTree = "<group>"; };
 		F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = GlobalFunctions.newtonscript; sourceTree = "<group>"; };
+		AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = BuildFunctions.newtonscript; sourceTree = "<group>"; };
 		F4D44FAF0BE9DCA9004937CC /* MessagePad Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "MessagePad Defs"; sourceTree = "<group>"; };
 		F4D44FB10BE9DCAA004937CC /* Newton 2.0 Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "Newton 2.0 Defs"; sourceTree = "<group>"; };
 		F4D44FB70BE9DCAA004937CC /* Newton 2.1 Defs */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "Newton 2.1 Defs"; sourceTree = "<group>"; };
@@ -369,6 +370,7 @@
 				F41121E11E5C9312004D3596 /* GlobalInit.newtonscript */,
 				F4D44FAA0BE9DCA9004937CC /* GlobalData.newtonscript */,
 				F4D44FAB0BE9DCA9004937CC /* GlobalFunctions.newtonscript */,
+				AAFE186900EF557371067BD5 /* BuildFunctions.newtonscript */,
 				F4D44FAD0BE9DCA9004937CC /* Platforms */,
 				F4A3DEC21DDDCA6C0060BFDC /* Toolkit.newtonpkg */,
 			);
@@ -569,7 +571,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				F4A58FEF18BE09AB008B0832 /* toolkit.iconset in Resources */,
-				F42C9A3D1E65B523007F9095 /* dsa_pub.pem in Resources */,
 				F40100021BA702C400555CBC /* Connected.pdf in Resources */,
 				F4BD7D85189BC8BE00D9F71F /* projectfiletype.plist in Resources */,
 				F40100051BA702C400555CBC /* PrintLength.pdf in Resources */,
@@ -737,7 +738,8 @@
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
 				CLANG_ENABLE_OBJC_ARC = YES;
-				ONLY_ACTIVE_ARCH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				OTHER_CFLAGS = "-DforNTK";
 				SDKROOT = macosx;
 				STRIP_STYLE = "non-global";
@@ -750,6 +752,7 @@
 			buildSettings = {
 				ARCHS = "$(ARCHS_STANDARD)";
 				CLANG_ENABLE_OBJC_ARC = YES;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				OTHER_CFLAGS = "-DforNTK";
 				SDKROOT = macosx;
 				STRIP_STYLE = "non-global";
@@ -763,10 +766,12 @@
 				CLANG_ENABLE_MODULES = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				FRAMEWORK_SEARCH_PATHS = "~/Projects/Sparkle/Sparkle-1.16.0";
 				GCC_ENABLE_FIX_AND_CONTINUE = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
+				ARCHS = "$(ARCHS_STANDARD)";
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(PROJECT_DIR)";
 				INFOPLIST_FILE = "NTX/NTX-Info.plist";
+				USER_HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/NTX/**";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_NAME = NTX;
 			};
@@ -778,9 +783,11 @@
 				CLANG_ENABLE_MODULES = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
-				FRAMEWORK_SEARCH_PATHS = "~/Projects/Sparkle/Sparkle-1.16.0";
 				GCC_ENABLE_FIX_AND_CONTINUE = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(PROJECT_DIR)";
 				INFOPLIST_FILE = "NTX/NTX-Info.plist";
+				USER_HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/NTX/**";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_NAME = NTX;
 			};
