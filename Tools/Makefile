@@ -4,7 +4,7 @@
 # gives it a private, throwaway Newton store so it never touches the shared one.
 FW      := $(abspath ..)
 CTX     := $(FW)/NTX/Context
-CXXFLAGS = -std=gnu++17 -x objective-c++ -arch x86_64 -DforNTK -F$(FW) -DNTX_CONTEXT='"$(CTX)"'
+CXXFLAGS = -std=gnu++17 -x objective-c++ -arch x86_64 -arch arm64 -DforNTK -F$(FW) -DNTX_CONTEXT='"$(CTX)"'
 LDFLAGS  = -F$(FW) -framework NTK -framework Foundation -Wl,-rpath,$(FW)
 TOOLS   := nsoftool ntkenv pkgdump
 all: $(addprefix bin/,$(TOOLS)) $(TOOLS)
