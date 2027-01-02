@@ -662,18 +662,29 @@ extern void REPExceptionNotify(Exception * inException);
 		return;
 	}
 
-	NSUInteger strLen = [inScript length];
-	UniChar * str = (UniChar *)malloc((strLen+1) * sizeof(UniChar));
-	[inScript getCharacters:str range:NSMakeRange(0, strLen)];
-	str[strLen] = 0;
-
+	UniChar * str = NULL;
 	char * codeBlockData = NULL;
 
 	newton_try
 	{
 		// compile codeblock
-		RefVar codeBlock(FCompile(RA(NILREF), MakeString(str)));
-		free(str), str = NULL;
+		// A command of a length that is not a multiple of 4 is padded, but Newton OS 2.0 (seen on a MessagePad 130)
+		// takes the padding for the start of the next command and disconnects with kDockErrBadHeader (-28016).
+		// So add a harmless call with a symbol of whatever length makes the code a multiple of 4.
+		RefVar codeBlock;
+		NSString * script = inScript;
+		for (NSUInteger fill = 0; fill <= 8; ++fill) {
+			if (fill > 0)
+				script = [NSString stringWithFormat:@"ClassOf('|%@|); %@", [@"" stringByPaddingToLength:fill withString:@"x" startingAtIndex:0], inScript];
+			NSUInteger strLen = script.length;
+			str = (UniChar *)malloc((strLen+1) * sizeof(UniChar));
+			[script getCharacters:str range:NSMakeRange(0, strLen)];
+			str[strLen] = 0;
+			codeBlock = FCompile(RA(NILREF), MakeString(str));
+			free(str), str = NULL;
+			if ((FlattenRefSize(codeBlock) & 0x03) == 0)
+				break;
+		}
 
 		// prepare data
 		NSUInteger objLength = FlattenRefSize(codeBlock);
