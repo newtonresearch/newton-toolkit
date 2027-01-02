@@ -831,7 +831,7 @@ extern Ref ForwardReference(Ref r);
 				RefVar theForm([self evaluate]);
 				if (!IsFrame(theForm)) {
 					REPprintf("No main layout: mark a layout (or a script whose last expression is the base view template) as the main layout.\n");
-					ThrowErr(exFramesData, kNSErrNotAFrame);
+					ThrowErr(exFrames, kNSErrNotAFrame);
 				}
 				// NTK seems to do this:
 				SetFrameSlot(theForm, SYMA(appSymbol), GetGlobalConstant(MakeSymbol("kAppSymbol")));
